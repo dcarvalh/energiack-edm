@@ -8,7 +8,7 @@
 <style>
 /* Pitch deck: one 16:9 stage, one <section class="slide"> per slide (6 slides, French). English copy: en.html, same clips: change both together.
    Default slide: text on the left (40%), visual on the right (60%). .ph = placeholder for a visual still to come.
-   Keys: → / space / click = next, ← = back, F = full screen. App clips: tools/record_video.py --size 1200x900. */
+   Keys: → / space / click = next, ← = back, F = full screen. App clips: tools/record_video.py, see README › Pitch deck. */
 @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin-wght-normal.woff2) format("woff2")}
 :root{
   --bg:#f6f7f8; --surface:#ffffff; --text:#16191d; --muted:#5f6871; --line:#e3e6e9; --line-2:#c3c9ce;
@@ -61,6 +61,11 @@ h1{margin:0;font-size:3.3cqw;line-height:1.1;font-weight:700;letter-spacing:-.02
 /* Two visuals stacked: 16:9 clips */
 .visuals.two .panel, .visuals.two .ph{flex:none;height:21.3cqw;aspect-ratio:16/9;align-self:center;max-height:none}
 .visuals.two video{aspect-ratio:16/9}
+/* Slides with app clips: thinner top and bottom margins, so the clips are as large as the slide allows */
+.slide.clips{padding-top:2.8cqw;padding-bottom:4.4cqw}
+.slide.clips .visuals.two{gap:1.2cqw}
+.slide.clips .visuals.two .panel{height:24cqw}
+.slide.clips.solo{grid-template-columns:34fr 66fr}
 /* Slide 4: illustrative chart, drawn once */
 .chart{padding:2cqw 2.2cqw 1.6cqw;display:flex;flex-direction:column;gap:1cqw}
 .chart-head{display:flex;align-items:center;gap:1.8cqw;font-size:1.2cqw;font-weight:600}
@@ -90,6 +95,8 @@ h1.long{font-size:2.15cqw;line-height:1.18;letter-spacing:-.015em}
 .slide.title h1{font-size:9cqw;letter-spacing:-.035em}
 .team{position:absolute;left:5cqw;bottom:2.2cqw;margin:0;font-size:1.5cqw;font-weight:500;color:var(--muted)}
 .stage.on-title .foot{display:none}
+.hint{position:absolute;right:4cqw;bottom:2.2cqw;margin:0;font-size:1.2cqw;color:var(--muted)}
+:fullscreen .hint{display:none}
 /* Slide 6: closing */
 .slide.end .copy{gap:2.4cqw}
 .slide.end h1{font-size:4cqw}
@@ -128,6 +135,7 @@ h1.long{font-size:2.15cqw;line-height:1.18;letter-spacing:-.015em}
   <section class="slide title">
     <h1>openEDM</h1>
     <p class="team">David · Audrey · Hammed · Pierre-Yves</p>
+    <p class="hint">(appuyez sur F pour le plein écran)</p>
   </section>
 
   <!-- 1. Problématique : Eric, Romain, les habitants -->
@@ -165,7 +173,7 @@ h1.long{font-size:2.15cqw;line-height:1.18;letter-spacing:-.015em}
   </section>
 
   <!-- 2. Solution · Gilles -->
-  <section class="slide">
+  <section class="slide clips">
     <div class="copy">
       <div class="eyebrow">Solution · Rive-Claire</div>
       <h1>Pendant ce temps, à Rive-Claire, ambiance sereine</h1>
@@ -176,16 +184,16 @@ h1.long{font-size:2.15cqw;line-height:1.18;letter-spacing:-.015em}
       </ul>
     </div>
     <div class="visuals two">
-      <div class="panel"><video src="clips/sheet.mp4" poster="clips/sheet.jpg" muted loop playsinline preload="auto" aria-label="Extrait de l'application : la carte 3D de Rive-Claire, puis la fiche de bâtiment de la piscine"></video></div>
+      <div class="panel"><video src="clips/alerts.mp4" poster="clips/alerts.jpg" muted loop playsinline preload="auto" aria-label="Extrait de l'application : la page Gestion, ses indicateurs, puis les sites en alerte et la page de l'un d'eux"></video></div>
       <div class="panel"><video src="clips/citizens.mp4" poster="clips/citizens.jpg" muted loop playsinline preload="auto" aria-label="Extrait de l'application : la page publique pour les citoyens"></video></div>
     </div>
   </section>
 
   <!-- 3. openEDM -->
-  <section class="slide">
+  <section class="slide clips">
     <div class="copy">
       <div class="eyebrow">openEDM · en ligne et open source</div>
-      <h1 class="long">Le quotidien de Meyrin était celui de Rive-Claire, mais depuis l'installation d'openEDM qui permet de&nbsp;:</h1>
+      <h1 class="long">Le quotidien de Rive&#8209;Claire était celui de Meyrin, mais depuis l'installation d'openEDM qui permet de&nbsp;:</h1>
       <ol class="steps">
         <li><b>Collecter</b> multisources</li>
         <li><b>Contrôler</b> doublons, unités</li>
@@ -198,7 +206,7 @@ h1.long{font-size:2.15cqw;line-height:1.18;letter-spacing:-.015em}
     </div>
     <div class="visuals two">
       <div class="panel"><video src="clips/quality.mp4" poster="clips/quality.jpg" muted loop playsinline preload="auto" aria-label="Extrait de l'application : la page Qualité des données et sa liste de contrôles"></video></div>
-      <div class="panel"><video src="clips/access.mp4" poster="clips/access.jpg" muted loop playsinline preload="auto" aria-label="Extrait de l'application : le menu change selon le rôle connecté, puis la page Utilisateurs et rôles de l'administrateur"></video></div>
+      <div class="panel"><video src="clips/building.mp4" poster="clips/building.jpg" muted loop playsinline preload="auto" aria-label="Extrait de l'application : sur la carte 3D de Rive-Claire, zoom sur l'école de Prés-Verts, clic sur le bâtiment puis sur sa fiche"></video></div>
     </div>
   </section>
 
@@ -231,7 +239,7 @@ h1.long{font-size:2.15cqw;line-height:1.18;letter-spacing:-.015em}
   </section>
 
   <!-- 5. Réplication -->
-  <section class="slide">
+  <section class="slide clips solo">
     <div class="copy">
       <div class="eyebrow">Réplication</div>
       <h1>De Rive-Claire aux 45 communes genevoises</h1>

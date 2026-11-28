@@ -8,7 +8,7 @@
 <style>
 /* Pitch deck: one 16:9 stage, one <section class="slide"> per slide (6 slides). English copy of index.html, same clips (French app text): change both together.
    Default slide: text on the left (40%), visual on the right (60%). .ph = placeholder for a visual still to come.
-   Keys: → / space / click = next, ← = back, F = full screen. App clips: tools/record_video.py --size 1200x900. */
+   Keys: → / space / click = next, ← = back, F = full screen. App clips: tools/record_video.py, see README › Pitch deck. */
 @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin-wght-normal.woff2) format("woff2")}
 :root{
   --bg:#f6f7f8; --surface:#ffffff; --text:#16191d; --muted:#5f6871; --line:#e3e6e9; --line-2:#c3c9ce;
@@ -61,6 +61,11 @@ h1{margin:0;font-size:3.3cqw;line-height:1.1;font-weight:700;letter-spacing:-.02
 /* Two visuals stacked: 16:9 clips */
 .visuals.two .panel, .visuals.two .ph{flex:none;height:21.3cqw;aspect-ratio:16/9;align-self:center;max-height:none}
 .visuals.two video{aspect-ratio:16/9}
+/* Slides with app clips: thinner top and bottom margins, so the clips are as large as the slide allows */
+.slide.clips{padding-top:2.8cqw;padding-bottom:4.4cqw}
+.slide.clips .visuals.two{gap:1.2cqw}
+.slide.clips .visuals.two .panel{height:24cqw}
+.slide.clips.solo{grid-template-columns:34fr 66fr}
 /* Slide 4: illustrative chart, drawn once */
 .chart{padding:2cqw 2.2cqw 1.6cqw;display:flex;flex-direction:column;gap:1cqw}
 .chart-head{display:flex;align-items:center;gap:1.8cqw;font-size:1.2cqw;font-weight:600}
@@ -90,6 +95,8 @@ h1.long{font-size:2.15cqw;line-height:1.18;letter-spacing:-.015em}
 .slide.title h1{font-size:9cqw;letter-spacing:-.035em}
 .team{position:absolute;left:5cqw;bottom:2.2cqw;margin:0;font-size:1.5cqw;font-weight:500;color:var(--muted)}
 .stage.on-title .foot{display:none}
+.hint{position:absolute;right:4cqw;bottom:2.2cqw;margin:0;font-size:1.2cqw;color:var(--muted)}
+:fullscreen .hint{display:none}
 /* Slide 6: closing */
 .slide.end .copy{gap:2.4cqw}
 .slide.end h1{font-size:4cqw}
@@ -128,6 +135,7 @@ h1.long{font-size:2.15cqw;line-height:1.18;letter-spacing:-.015em}
   <section class="slide title">
     <h1>openEDM</h1>
     <p class="team">David · Audrey · Hammed · Pierre-Yves</p>
+    <p class="hint">(press F for full screen)</p>
   </section>
 
   <!-- 1. The problem: Eric, Romain, the residents -->
@@ -165,7 +173,7 @@ h1.long{font-size:2.15cqw;line-height:1.18;letter-spacing:-.015em}
   </section>
 
   <!-- 2. Solution · Gilles -->
-  <section class="slide">
+  <section class="slide clips">
     <div class="copy">
       <div class="eyebrow">Solution · Rive-Claire</div>
       <h1>Meanwhile, in Rive-Claire, all is calm</h1>
@@ -176,13 +184,13 @@ h1.long{font-size:2.15cqw;line-height:1.18;letter-spacing:-.015em}
       </ul>
     </div>
     <div class="visuals two">
-      <div class="panel"><video src="clips/sheet.mp4" poster="clips/sheet.jpg" muted loop playsinline preload="auto" aria-label="App clip: the Rive-Claire 3D map, then the building sheet of the indoor pool"></video></div>
+      <div class="panel"><video src="clips/alerts.mp4" poster="clips/alerts.jpg" muted loop playsinline preload="auto" aria-label="App clip: the Management page, its indicators, then the sites with an alert and one site's page"></video></div>
       <div class="panel"><video src="clips/citizens.mp4" poster="clips/citizens.jpg" muted loop playsinline preload="auto" aria-label="App clip: the public page for citizens"></video></div>
     </div>
   </section>
 
   <!-- 3. openEDM -->
-  <section class="slide">
+  <section class="slide clips">
     <div class="copy">
       <div class="eyebrow">openEDM · online and open source</div>
       <h1 class="long">Rive&#8209;Claire used to work like Meyrin, until it installed openEDM, which can:</h1>
@@ -198,7 +206,7 @@ h1.long{font-size:2.15cqw;line-height:1.18;letter-spacing:-.015em}
     </div>
     <div class="visuals two">
       <div class="panel"><video src="clips/quality.mp4" poster="clips/quality.jpg" muted loop playsinline preload="auto" aria-label="App clip: the Data quality page and its list of checks"></video></div>
-      <div class="panel"><video src="clips/access.mp4" poster="clips/access.jpg" muted loop playsinline preload="auto" aria-label="App clip: the menu changes with the logged-in role, then the administrator's Users and roles page"></video></div>
+      <div class="panel"><video src="clips/building.mp4" poster="clips/building.jpg" muted loop playsinline preload="auto" aria-label="App clip: on the Rive-Claire 3D map, zoom on the Prés-Verts school, click the building, then its sheet"></video></div>
     </div>
   </section>
 
@@ -231,7 +239,7 @@ h1.long{font-size:2.15cqw;line-height:1.18;letter-spacing:-.015em}
   </section>
 
   <!-- 5. Replication -->
-  <section class="slide">
+  <section class="slide clips solo">
     <div class="copy">
       <div class="eyebrow">Replication</div>
       <h1>From Rive-Claire to Geneva's 45 municipalities</h1>

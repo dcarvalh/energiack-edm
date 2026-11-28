@@ -115,10 +115,12 @@ change to one deck goes into the other too.
 - **Re-record a clip** (needs the tools setup under "Files"; then copy the MP4 to `prototype/pitch/clips/`):
 
 ```bash
-.venv/bin/python tools/record_video.py --shots quality,citizens,sheet --size 1280x720     # data quality, citizen page, building sheet
-.venv/bin/python tools/record_video.py --shots map_ge --size 1200x900                     # Geneva 3D view (sped up 4x with ffmpeg afterwards)
-.venv/bin/python tools/record_video.py --shots access --size 1280x720 --zoom 1.2 --url https://openedm.isdeveloped.app/   # roles, with the demo logins
+.venv/bin/python tools/record_video.py --shots manage,quality,citizens --size 1280x720 --zoom 1.75 --slow 3   # Gestion, data quality, citizen page
+.venv/bin/python tools/record_video.py --shots map_click --size 1280x720 --zoom 1.5    # Rive-Claire map: zoom, click a school, its building sheet
+.venv/bin/python tools/record_video.py --shots map_ge --size 1200x900 --zoom 1.5       # Geneva 3D view
 ```
+  The 3D shots record in slow motion (`--slow`, set per shot) and play back at real speed, so they stay smooth on a
+  machine without a GPU. The poster is the clip's first frame: `ffmpeg -i clip.mp4 -frames:v 1 -q:v 3 clip.jpg`.
 
 ## Files
 

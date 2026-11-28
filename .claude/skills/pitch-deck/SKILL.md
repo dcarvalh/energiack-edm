@@ -14,9 +14,9 @@ description: Rules for openEDM's pitch deck (prototype/pitch/, French index.html
   short text (summarise, cut minor bullets); app clips only where the storyboard asks for one; slide 1's animations
   play once, clips loop. The folder must stay self-contained (own `fonts/`, `clips/`, no `../` URL) so it opens from
   disk offline: test with the network off. Clips (16:9 when two are stacked, 4:3 alone) are the only media committed;
-  record `access` on the server version with `--url` and the demo logins. The Geneva map renders at about 3 fps on a machine
-  without a GPU, so its recording (sped up 4x) is a little jerky. Do not "repair" it with ffmpeg frame blending
-  (`minterpolate`): tried on 14 Nov, David judged the result worse and it was reverted. A truly smooth clip needs a
-  recording on a machine with a GPU. Headless Chromium cannot play H.264: a
+  record `access` (no longer on a slide) on the server version with `--url` and the demo logins. The 3D map draws about 3 frames a second on a machine
+  without a GPU: 3D shots record in slow motion (`--slow K`, or the shot's own `.slow`: the page clock and the moves run K times
+  slower, frames played back at real speed), which replaced the old 4x ffmpeg speed-up (28 Nov). Do not "repair" a clip with ffmpeg
+  frame blending (`minterpolate`): tried on 14 Nov, David judged the result worse and it was reverted. Headless Chromium cannot play H.264: a
   screenshot shows the poster frame, so say clips were not seen playing. "Energo" and the team's first names are
   allowed on the deck (David, 14 Nov).
