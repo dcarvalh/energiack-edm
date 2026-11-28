@@ -174,8 +174,8 @@ def map_rc(c):
 def map_ge(c):
     c.page.evaluate("localStorage.setItem('edm-locality', 'geneve')"); c.page.reload()   # the municipality is read on load
     c.open_map(min_buildings=1000); c.wait(1)
-    c.move("#m3 canvas"); c.drag(220, -20, 4.0, "right"); c.wait(1.2)
-map_ge.slow = 10   # about 3 frames a second without a GPU
+    c.move("#m3 canvas"); c.drag(90, -10, 3.5, "right"); c.wait(1.0)   # a quarter turn: the turn is drag / map height
+map_ge.slow = 25   # a frame can take a second without a GPU
 
 def map_click(c):
     """Rive-Claire 3D map: bring a school to the middle, zoom in, click it, open its building sheet."""
@@ -188,7 +188,7 @@ def map_click(c):
     c.to(*where(), 0.6); c.press(after=1.1)                       # the building's panel opens
     c.click(".m3-acts a.btn[href^='#fiche/']", after=1.8)         # « Fiche du bâtiment »
     c.scroll(420, 1.6); c.wait(1.2)
-map_click.slow = 6
+map_click.slow = 12
 
 def sheet(c):
     c.open_map(); c.wait(0.8)
