@@ -7,6 +7,7 @@ Usage:
   .venv/bin/python tools/record_video.py                      # all shots, French
   .venv/bin/python tools/record_video.py --lang en --shots home,manage
   .venv/bin/python tools/record_video.py --audio voice.mp3    # add a narration or music track to the joined file
+  .venv/bin/python tools/record_video.py --shots map_ge --slow 10   # slow motion, see --slow
 Setup once: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/playwright install chromium
 """
 import argparse, base64, functools, http.server, shutil, subprocess, tempfile, threading
@@ -33,18 +34,37 @@ addEventListener('DOMContentLoaded', () => {
 });
 """
 
+# Slow motion (--slow K): the page's clock runs K times slower and the shot's moves take K times longer, then the
+# frames are put back at real speed. A map that draws 3 frames a second without a GPU then plays at about 3K.
+SLOW_JS = """
+(() => {
+  const K = %s, pn = performance.now.bind(performance), p0 = pn(), dn = Date.now, d0 = dn();
+  performance.now = () => p0 + (pn() - p0) / K;
+  Date.now = () => d0 + (dn() - d0) / K;
+  const st = setTimeout, si = setInterval, raf = requestAnimationFrame;
+  window.setTimeout = (f, ms, ...a) => st(f, (ms || 0) * K, ...a);
+  window.setInterval = (f, ms, ...a) => si(f, (ms || 0) * K, ...a);
+  window.requestAnimationFrame = cb => raf(() => cb(performance.now()));
+})();
+"""
+
 
 class Cam:
     """Small helpers so a shot reads like a storyboard."""
 
-    def __init__(self, page, base, lang, start):
-        self.page, self.base, self.lang, self.start = page, base, lang, start
+    def __init__(self, page, base, lang, start, k=1, retime=lambda: None):
+        self.page, self.base, self.lang, self.start, self.k, self.retime = page, base, lang, start, k, retime
         vp = page.viewport_size
         self.x, self.y = vp["width"] * 0.5, vp["height"] * 0.55
 
+    def ms(self, seconds):
+        """Real milliseconds for `seconds` of the clip (longer in slow motion)."""
+        return int(seconds * 1000 * self.k)
+
     def open(self, view, record=True):
         self.page.goto(f"{self.base}?lang={self.lang}#{view}")
-        self.page.wait_for_timeout(800)
+        self.retime()   # CSS transitions follow the slow clock too
+        self.page.wait_for_timeout(self.ms(0.8))
         if record:
             self.start()   # recording begins once the shot's first view is on screen
 
@@ -55,44 +75,62 @@ class Cam:
         self.page.wait_for_function(f"window.__m3 && window.__m3.n >= {min_buildings}", timeout=120000)
         # In a small clip the legend card covers half the map: hide it and the key hints, keep tools and credits.
         self.page.add_style_tag(content=".m3-card,.m3-hint{display:none!important}")
+        # A short clip window: fit the map between the page's header and the bottom edge, not below it.
+        self.page.evaluate("""() => { const m = document.querySelector('.m3'); m.style.minHeight = '0';
+          m.style.height = (innerHeight - m.getBoundingClientRect().top - 12) + 'px'; dispatchEvent(new Event('resize')); }""")
         self.wait(2.5)
         self.start()
 
     def wait(self, seconds):
-        self.page.wait_for_timeout(int(seconds * 1000))
+        self.page.wait_for_timeout(self.ms(seconds))
 
-    def move(self, selector, seconds=0.7):
-        el = self.page.locator(selector).first
-        el.scroll_into_view_if_needed()
-        b = el.bounding_box()
-        tx, ty = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+    def step(self):
+        self.page.wait_for_timeout(self.ms(1 / 30))
+
+    def to(self, tx, ty, seconds=0.7):
+        """Glide the pointer to a point of the page."""
         n = max(2, int(seconds * 30))
         for i in range(1, n + 1):
             k = i / n
             k = k * k * (3 - 2 * k)  # ease in and out
             self.page.mouse.move(self.x + (tx - self.x) * k, self.y + (ty - self.y) * k)
-            self.page.wait_for_timeout(1000 // 30)
+            self.step()
         self.x, self.y = tx, ty
+
+    def move(self, selector, seconds=0.7):
+        el = self.page.locator(selector).first
+        b, vh = el.bounding_box(), self.page.viewport_size["height"]
+        if b["y"] < 0 or b["y"] + b["height"] > vh:           # off screen: scroll there smoothly, not with a jump
+            self.scroll(b["y"] + b["height"] / 2 - vh * 0.55, 1.2)
+            b = el.bounding_box()
+        self.to(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2, seconds)
+
+    def press(self, after=0.8):
+        """Click where the pointer is."""
+        self.page.mouse.down(); self.page.wait_for_timeout(self.ms(0.09)); self.page.mouse.up()
+        self.wait(after)
 
     def click(self, selector, after=0.8):
         self.move(selector)
-        self.page.mouse.down(); self.page.wait_for_timeout(90); self.page.mouse.up()
-        self.wait(after)
+        self.press(after)
 
     def scroll(self, pixels, seconds=1.5):
         n = max(2, int(seconds * 30))
         self.page.mouse.move(self.x, self.y)   # the pointer must be over the page, or it shows at the corner
-        for _ in range(n):
-            self.page.mouse.wheel(0, pixels / n)
-            self.page.wait_for_timeout(1000 // 30)
+        for i in range(1, n + 1):
+            k0, k1 = (i - 1) / n, i / n          # ease in and out, like the pointer
+            self.page.mouse.wheel(0, pixels * (k1 * k1 * (3 - 2 * k1) - k0 * k0 * (3 - 2 * k0)))
+            self.step()
 
     def drag(self, dx, dy, seconds=2.0, button="left"):
         """Drag from the current pointer position. On the 3D map: left = move, right = turn."""
         n = max(2, int(seconds * 30))
         self.page.mouse.down(button=button)
         for i in range(1, n + 1):
-            self.page.mouse.move(self.x + dx * i / n, self.y + dy * i / n)
-            self.page.wait_for_timeout(1000 // 30)
+            k = i / n
+            k = k * k * (3 - 2 * k)  # ease in and out
+            self.page.mouse.move(self.x + dx * k, self.y + dy * k)
+            self.step()
         self.page.mouse.up(button=button)
         self.x, self.y = self.x + dx, self.y + dy
 
@@ -105,6 +143,12 @@ def home(c):
 def manage(c):
     c.open("gestion"); c.wait(2)
     c.click("[data-y='2023']"); c.click("[data-f='fossil']", after=1.5)
+    c.click("#sites tbody tr[data-id]", after=3)   # opens the site page
+
+def alerts(c):
+    """Gestion: the year's indicators, then the sites flagged by an alert, then one site's page."""
+    c.open("gestion"); c.wait(2.2)
+    c.click("[data-f='alert']", after=1.6)          # scrolls down to the site list first
     c.click("#sites tbody tr[data-id]", after=3)   # opens the site page
 
 def quality(c):
@@ -128,9 +172,23 @@ def map_rc(c):
     c.move("#m3 canvas"); c.drag(260, -30, 4.0, "right"); c.wait(0.8); c.drag(-160, 20, 3.0, "right"); c.wait(1.2)
 
 def map_ge(c):
-    c.page.evaluate("localStorage.setItem('energiack-map', 'ge')"); c.page.reload()   # the choice is read on load
+    c.page.evaluate("localStorage.setItem('edm-locality', 'geneve')"); c.page.reload()   # the municipality is read on load
     c.open_map(min_buildings=1000); c.wait(1)
     c.move("#m3 canvas"); c.drag(220, -20, 4.0, "right"); c.wait(1.2)
+map_ge.slow = 10   # about 3 frames a second without a GPU
+
+def map_click(c):
+    """Rive-Claire 3D map: bring a school to the middle, zoom in, click it, open its building sheet."""
+    c.open_map(); c.wait(0.5)
+    where = lambda: c.page.evaluate("__m3.where('S07-B1')")   # the school of Prés-Verts
+    box = c.page.locator("#m3 canvas").bounding_box()
+    c.to(*where(), 0.8)
+    c.drag(box["x"] + box["width"] * 0.5 - c.x, box["y"] + box["height"] * 0.5 - c.y, 1.0)   # left drag = move the map
+    c.click("[data-tool='in']", after=0.8); c.click("[data-tool='in']", after=1.0)    # zoom in twice, on the middle
+    c.to(*where(), 0.6); c.press(after=1.1)                       # the building's panel opens
+    c.click(".m3-acts a.btn[href^='#fiche/']", after=1.8)         # « Fiche du bâtiment »
+    c.scroll(420, 1.6); c.wait(1.2)
+map_click.slow = 6
 
 def sheet(c):
     c.open_map(); c.wait(0.8)
@@ -148,7 +206,7 @@ def access(c):
     c.click("[data-demo='admin']", after=2.0)
     c.click("nav a[data-view='utilisateurs']", after=3.0)
 
-SHOTS = [home, manage, quality, citizens, map3d, map_rc, map_ge, sheet, access]
+SHOTS = [home, manage, alerts, quality, citizens, map3d, map_rc, map_ge, sheet, map_click, access]
 # -----------------------------------------------------------------------------
 
 
@@ -175,6 +233,8 @@ def main():
     ap.add_argument("--scheme", default="light", choices=["light", "dark"])
     ap.add_argument("--zoom", type=float, default=1.5, help="page zoom, so text is readable on a projector")
     ap.add_argument("--size", default=f"{FULL_W}x{FULL_H}", help="clip size in pixels, e.g. 1200x900 for a panel beside slide text")
+    ap.add_argument("--slow", type=float, help="record K times slower and play back at real speed: smooth 3D on a machine "
+                    "without a GPU (default: the shot's own .slow, else 1)")
     a = ap.parse_args()
     W, H = (int(v) for v in a.size.split("x"))
 
@@ -192,6 +252,9 @@ def main():
             ctx = b.new_context(viewport={"width": round(W / a.zoom), "height": round(H / a.zoom)},
                                 device_scale_factor=a.zoom, color_scheme=a.scheme)
             ctx.add_init_script(CURSOR_JS)
+            k = a.slow or getattr(shot, "slow", 1)
+            if k != 1:
+                ctx.add_init_script(SLOW_JS % k)
             page = ctx.new_page()
             errs = []
             page.on("pageerror", lambda e: errs.append(str(e)))
@@ -200,6 +263,10 @@ def main():
             fdir = tmp / f"f{i}"; fdir.mkdir()
             frames = []
             cdp = ctx.new_cdp_session(page)
+            def retime():
+                if k != 1:
+                    cdp.send("Animation.enable"); cdp.send("Animation.setPlaybackRate", {"playbackRate": 1 / k})
+            retime()
             def on_frame(ev):
                 f = fdir / f"{len(frames):06d}.jpg"
                 f.write_bytes(base64.b64decode(ev["data"]))
@@ -211,22 +278,22 @@ def main():
                 if not started:
                     started.append(1)
                     cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 95, "maxWidth": W, "maxHeight": H})
-            shot(Cam(page, base, a.lang, start))
-            page.wait_for_timeout(300)
+            shot(Cam(page, base, a.lang, start, k, retime))
+            page.wait_for_timeout(int(300 * k))
             cdp.send("Page.stopScreencast")
             ctx.close()
             # Frames only arrive when the picture changes: give each one its real duration.
             lst = fdir / "frames.txt"
             lines = []
-            for (f, ts), nxt in zip(frames, frames[1:] + [(None, frames[-1][1] + 0.3)]):
-                lines.append(f"file '{f}'\nduration {max(nxt[1] - ts, 0.001):.4f}\n")
+            for (f, ts), nxt in zip(frames, frames[1:] + [(None, frames[-1][1] + 0.3 * k)]):
+                lines.append(f"file '{f}'\nduration {max((nxt[1] - ts) / k, 0.001):.4f}\n")
             lst.write_text("".join(lines) + f"file '{frames[-1][0]}'\n")
             clip = out / f"{i:02d}-{shot.__name__}-{a.lang}.mp4"
             ffmpeg("-f", "concat", "-safe", "0", "-i", str(lst), "-vf", f"fps=30,scale={W}:{H}:flags=lanczos:out_range=tv,format=yuv420p",
                    "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-pix_fmt", "yuv420p",
                    "-movflags", "+faststart", "-an", str(clip))
             clips.append(clip)
-            secs = frames[-1][1] - frames[0][1]
+            secs = (frames[-1][1] - frames[0][1]) / k
             print(f"{clip.name}  {secs:.1f} s, {len(frames)} captured frames" + (f"  JS errors: {errs[:3]}" if errs else ""))
         b.close()
 

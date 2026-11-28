@@ -8,7 +8,7 @@ import { computeBoundsTree, acceleratedRaycast } from "./vendor/three-mesh-bvh.m
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
-const V = "39";
+const V = "40";
 const GREY = 0xb9bfbb, SITE_COL = 0x1f6feb;   // SITE_COL: buildings linked to a site of the municipality (legend swatch)
 const SEL_COL = 0xff2bbf;   // selected/clicked building: a vivid magenta outline rim
 const SITEHI = 0x2a9df4;    // the other blocks of the selected building's site: a thinner blue outline rim
@@ -672,7 +672,9 @@ export async function initMap(root, api, cfg = { key: "ge", dir: "map/" }) {
   else { camera.position.copy(HOME.pos); controls.target.copy(HOME.target); }
   controls.update();
   theme(); setMode("pan"); ui();
-  window.__m3 = { buildMs, lastPick: () => lastPickMs, n: B.length, cam: () => { const s = sph(); return [Math.round(s.radius), +s.phi.toFixed(3), +s.theta.toFixed(3), Math.round(controls.target.x), Math.round(controls.target.z)]; } };   // read by the headless check
+  window.__m3 = { buildMs, lastPick: () => lastPickMs, n: B.length, cam: () => { const s = sph(); return [Math.round(s.radius), +s.phi.toFixed(3), +s.theta.toFixed(3), Math.round(controls.target.x), Math.round(controls.target.z)]; },
+    where: id => { const i = B.findIndex(b => b.id === id); if (i < 0) return null; const r = renderer.domElement.getBoundingClientRect(), v = centers[i].clone().project(camera);
+      return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; } };   // read by the headless check and the clip recorder (where = a building's spot on screen)
   function destroy() {   // before switching map: free the GL context and the page-level listeners
     document.removeEventListener("fullscreenchange", onFull); document.removeEventListener("keydown", onEsc);
     life.abort(); ro.disconnect(); controls.dispose(); api.hideTip();
